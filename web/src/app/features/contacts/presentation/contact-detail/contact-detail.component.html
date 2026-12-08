@@ -1,0 +1,162 @@
+<section class="contact-detail">
+  <header class="contact-detail__header">
+    <div>
+      <h2>{{ contact()?.name || 'Contato' }}</h2>
+      @if (contact(); as c) {
+        <span
+          class="contact-detail__status"
+          [class.contact-detail__status--redirected]="redirected()">
+          {{ redirected() ? 'Redirecionada' : 'Ativa' }}
+        </span>
+      }
+    </div>
+    <div class="contact-detail__actions">
+      <ion-button label="Voltar" type="ghost" (ionOnClick)="back()"></ion-button>
+      <ion-button label="Editar" type="secondary" (ionOnClick)="edit()"></ion-button>
+      <ion-button
+        label="Atualizar"
+        iconType="reload"
+        type="secondary"
+        [loading]="loading()"
+        (ionOnClick)="refresh()"></ion-button>
+    </div>
+  </header>
+
+  @if (contact(); as c) {
+    <dl class="contact-detail__data">
+      <div>
+        <dt>ID</dt>
+        <dd>{{ c.id }}</dd>
+      </div>
+      <div>
+        <dt>Telefone</dt>
+        <dd>{{ phoneLabel() }}</dd>
+      </div>
+      <div>
+        <dt>Documento</dt>
+        <dd>{{ c.document || '-' }}</dd>
+      </div>
+      <div>
+        <dt>E-mail</dt>
+        <dd>{{ c.email || '-' }}</dd>
+      </div>
+    </dl>
+
+    @if (redirected()) {
+      <div class="contact-detail__redirect" role="status">
+        <strong>Conversa redirecionada para atendimento humano.</strong>
+        <p>{{ c.redirectSummary || 'Sem resumo informado.' }}</p>
+        <ion-button
+          label="Remover redirecionamento e encerrar conversa"
+          [danger]="true"
+          [loading]="clearing()"
+          (ionOnClick)="clearRedirect()"></ion-button>
+      </div>
+    }
+
+    <div class="contact-detail__body">
+      <div class="contact-detail__chat">
+        <h3>Historico</h3>
+        <ul class="chat" aria-label="Historico de mensagens">
+          @for (message of messages(); track message.id) {
+            <li
+              class="chat__message"
+              [class.chat__message--inbound]="message.direction === 'INBOUND'"
+              [class.chat__message--outbound]="message.direction === 'OUTBOUND'">
+              <span class="chat__meta">
+                {{ message.direction === 'INBOUND' ? 'Contato' : 'Sistema' }}
+                @if (message.templateName) {
+                  &middot; template {{ message.templateName }}
+                }
+                @if (message.protocolId) {
+                  &middot; protocolo #{{ message.protocolId }}
+                }
+                &middot; {{ formatDateTime(message.createdAt) }}
+              </span>
+              <span class="chat__text">{{ message.content }}</span>
+            </li>
+          } @empty {
+            <li class="chat__empty">Nenhuma mensagem.</li>
+          }
+        </ul>
+
+        <div class="reply">
+          @if (redirected()) {
+            <p class="reply__notice">
+              Resposta bloqueada: a conversa esta redirecionada para atendimento humano.
+            </p>
+          }
+          <label for="reply-content">Responder como contato</label>
+          <textarea
+            id="reply-content"
+            rows="3"
+            placeholder="Digite a mensagem do contato"
+            [disabled]="redirected()"
+            [value]="reply()"
+            (input)="onReplyInput($event)"></textarea>
+          <div class="reply__actions">
+            <ion-button
+              label="Enviar"
+              [disabled]="!canSend() || redirected()"
+              [loading]="sending()"
+              (ionOnClick)="send()"></ion-button>
+          </div>
+
+          @if (webhookResult(); as result) {
+            @if (result.delivered) {
+              <p class="reply__result reply__result--ok" role="status">
+                Webhook entregue com sucesso.
+              </p>
+            } @else if (webhookFailed()) {
+              <p class="reply__result reply__result--error" role="alert">
+                Falha no webhook
+                @if (result.status) {
+                  (status {{ result.status }})
+                }
+                @if (result.error) {
+                  : {{ result.error }}
+                }
+                . A mensagem foi mantida no historico.
+              </p>
+            } @else {
+              <p class="reply__result" role="status">
+                Webhook nao enviado (URL nao configurada). A mensagem foi registrada.
+              </p>
+            }
+          }
+        </div>
+      </div>
+
+      <aside class="contact-detail__protocols">
+        <h3>Protocolos</h3>
+        <ul>
+          @for (protocol of c.protocols; track protocol.id) {
+            <li class="protocol">
+              <div>
+                <strong>#{{ protocol.id }}</strong>
+                <span
+                  class="protocol__status"
+                  [class.protocol__status--open]="protocol.status === 'ABERTO'">
+                  {{ protocol.status === 'ABERTO' ? 'Aberto' : 'Encerrado' }}
+                </span>
+                <small>Aberto em {{ formatDateTime(protocol.openedAt) }}</small>
+                @if (protocol.closedAt) {
+                  <small>Encerrado em {{ formatDateTime(protocol.closedAt) }}</small>
+                }
+              </div>
+              @if (protocol.status === 'ABERTO') {
+                <ion-button
+                  label="Encerrar"
+                  size="sm"
+                  type="secondary"
+                  (ionOnClick)="closeProtocol(protocol)"></ion-button>
+              }
+            </li>
+          } @empty {
+            <li class="chat__empty">Nenhum protocolo.</li>
+          }
+        </ul>
+      </aside>
+    </div>
+  }
+</section>

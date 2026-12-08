@@ -1,0 +1,48 @@
+<section class="template-form">
+  <header>
+    <h2>{{ isEdit() ? 'Editar template' : 'Novo template' }}</h2>
+  </header>
+
+  <div class="template-form__field">
+    <label for="template-name">Nome</label>
+    <ion-input
+      placeholder="Ex.: confirmacao_inicial"
+      [invalid]="nameInvalid()"
+      errorMsg="Informe o nome"
+      [(value)]="name"></ion-input>
+  </div>
+
+  <div class="template-form__field">
+    <label for="template-text">Texto</label>
+    <textarea
+      id="template-text"
+      rows="6"
+      placeholder="Ex.: Ola {{ '{{Coringa1}}' }}, seu codigo e {{ '{{Coringa2}}' }}"
+      [class.invalid]="textInvalid()"
+      [value]="text()"
+      (input)="onText($event)"></textarea>
+    @if (textInvalid()) {
+      <span class="template-form__error">Informe o texto</span>
+    }
+  </div>
+
+  <div class="template-form__field">
+    <span class="template-form__label">Parametros detectados</span>
+    @if (parameters().length > 0) {
+      <ul class="template-form__params">
+        @for (parameter of parameters(); track parameter) {
+          <li>{{ parameter }}</li>
+        }
+      </ul>
+    } @else {
+      <span class="template-form__hint">
+        Nenhum. Use marcadores no formato {{ '{{Nome}}' }} no texto.
+      </span>
+    }
+  </div>
+
+  <footer class="template-form__actions">
+    <ion-button label="Cancelar" type="ghost" (ionOnClick)="back()"></ion-button>
+    <ion-button label="Salvar" [loading]="saving()" (ionOnClick)="save()"></ion-button>
+  </footer>
+</section>

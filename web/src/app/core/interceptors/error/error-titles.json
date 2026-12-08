@@ -1,0 +1,14 @@
+{
+  "400": "Solicitação inválida",
+  "401": "Não autorizado",
+  "403": "Acesso negado",
+  "404": "Não encontrado",
+  "408": "Tempo de requisição esgotado",
+  "409": "Conflito de dados",
+  "422": "Dados inválidos",
+  "429": "Muitas requisições",
+  "500": "Erro interno do servidor",
+  "502": "Erro de comunicação",
+  "503": "Serviço indisponível",
+  "504": "Tempo de resposta excedido"
+}

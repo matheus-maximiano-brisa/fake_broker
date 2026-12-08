@@ -1,0 +1,24 @@
+<section class="contact-list">
+  <header class="contact-list__header">
+    <h2>Contatos</h2>
+    <ion-button label="Novo contato" iconType="plus" (ionOnClick)="create()"></ion-button>
+  </header>
+
+  <form class="contact-list__filters" (submit)="$event.preventDefault(); search()">
+    <ion-input
+      placeholder="Nome"
+      iconInput="search"
+      [clearButton]="true"
+      [(value)]="name"></ion-input>
+    <ion-input placeholder="Telefone" [clearButton]="true" [(value)]="phone"></ion-input>
+    <ion-input placeholder="ID" [clearButton]="true" [(value)]="id"></ion-input>
+    <ion-button label="Filtrar" (ionOnClick)="search()"></ion-button>
+    <ion-button label="Limpar" type="ghost" (ionOnClick)="clear()"></ion-button>
+  </form>
+
+  @if (!loading() && contacts().length === 0) {
+    <ion-no-data label="Nenhum contato encontrado"></ion-no-data>
+  } @else {
+    <ion-table [config]="tableConfig()"></ion-table>
+  }
+</section>

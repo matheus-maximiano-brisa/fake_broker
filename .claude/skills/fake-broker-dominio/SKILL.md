@@ -1,0 +1,54 @@
+---
+name: fake-broker-dominio
+description: Modelo de dados, estados, fluxos e regras de negócio do fake_broker (contatos, conversas, protocolos, mensagens, templates, redirecionamento humano, webhook). Ler antes de implementar ou alterar qualquer comportamento do server ou da UI para manter as regras consistentes.
+---
+
+# fake_broker — domínio e regras de negócio
+
+## Entidades (SQLite, `server/src/db/schema.sql`)
+
+| Tabela | Campos principais | Regras |
+|---|---|---|
+| `contacts` | id, name, phone (UNIQUE), document, email, created_at | Telefone armazenado normalizado (só dígitos, DDI incluso) |
+| `conversations` | id, contact_id (UNIQUE), status `ATIVA`\|`REDIRECIONADA`, redirect_summary, updated_at | **1:1 com contato**, criada junto com ele na mesma transação |
+| `protocols` | id, conversation_id, status `ABERTO`\|`ENCERRADO`, opened_at, closed_at | Várias por conversa; no máximo um `ABERTO` por vez na prática |
+| `messages` | id, conversation_id, protocol_id (nullable), direction `OUTBOUND`\|`INBOUND`, content, template_name, created_at | OUTBOUND = Robbu → contato; INBOUND = contato → sistema |
+| `templates` | id, name (UNIQUE), text, parameters (JSON string[]) | Marcadores `{{nome}}` |
+| `settings` | key, value | Chaves `webhook_url`, `webhook_secret` |
+
+FKs com `ON DELETE CASCADE`: apagar contato apaga conversa, protocolos e mensagens. Mudança de schema exige change própria (arquivo congelado).
+
+## Fluxos
+
+**Envio (`POST /api/v1/message`)** — a ordem importa: 1) resolve conteúdo (texto ou template renderizado; erros de template abortam antes de criar qualquer coisa); 2) normaliza telefone (`countryCode`+`phoneNumber`) e `ensureByPhone` (cria contato+conversa se não existir; `updateIfExists` atualiza só o nome); 3) `registerOutbound` abre protocolo se não houver `ABERTO` e grava a mensagem OUTBOUND (**grava mesmo com conversa REDIRECIONADA**).
+
+**Resposta como contato (`POST /admin/contacts/:id/messages`)** — `registerInbound` grava INBOUND no protocolo `ABERTO` (ou `protocol_id` nulo se não houver) e depois tenta o webhook. Conversa `REDIRECIONADA` → `409 CONVERSATION_REDIRECTED` (nada é gravado). Falha de webhook **nunca** vira erro HTTP: vai no campo `webhook` da resposta.
+
+**Redirecionamento (`POST /api/v1/redirect`)** — contato resolvido por `hashPessoa` numérico existente, senão por telefone; inexistente é **criado**. Conversa vira `REDIRECIONADA` com `redirect_summary`. Retorna 204. Enquanto redirecionada o webhook é pulado (`skipped: 'REDIRECIONADA'`).
+
+**Remover redirecionamento (`POST /admin/contacts/:id/redirect/clear`)** — atômico: conversa volta a `ATIVA` e encerra todos os protocolos abertos; retorna detalhe + `closed`.
+
+**Finalização (`POST /api/v1/finish`)** — encerra todos os protocolos `ABERTO` do contato; idempotente; contato inexistente é no-op (204). Também é possível encerrar um protocolo pela UI (`POST /admin/protocols/:id/close`, idempotente, não altera `closed_at` se já encerrado).
+
+**Webhook de saída** — POST JSON para `settings.webhook_url`, header `Authorization: <secret>` (sem prefixo Bearer, só se houver segredo), timeout `WEBHOOK_TIMEOUT_MS`. Sucesso = status exatamente 200. Payload:
+`{ contact: { id: string, name, document, channel: { phone, email } }, message, file: "" }`. Resultado possível: `{ delivered, skipped?: 'REDIRECIONADA'|'NO_URL', status?, error? }`. Formato definido pelo `chatiat-connect`; não altere sem verificar a compatibilidade.
+
+## Normalização de telefone (`server/src/shared/phone.ts`)
+
+- `normalizePhone(countryCode, phoneNumber)`: concatena DDI + número, só dígitos (usado em `/api/v1/message`).
+- `normalizeRawPhone(raw)`: só dígitos e prefixa `55` se não começar com `55` (admin, redirect, finish).
+- Sem dígitos → `AppError VALIDATION_ERROR 400`.
+
+## Templates
+
+- Marcador `{{nome}}` (regex `\{\{\s*([\w-]+)\s*\}\}`, único ponto em `shared/template-render.ts`).
+- Criar/atualizar: se `parameters` omitido, deriva dos marcadores; se informado, precisa conter todos os marcadores (senão 400). Nome único (409).
+- Renderizar: parâmetro ausente → `400 MISSING_TEMPLATE_PARAMETER`; template inexistente no envio → `400 TEMPLATE_NOT_FOUND` (no admin é 404).
+
+## Códigos de erro
+
+Formato único: `{ error: { code, message, details? } }`. Códigos: `VALIDATION_ERROR` 400, `TEMPLATE_NOT_FOUND` 400/404, `MISSING_TEMPLATE_PARAMETER` 400, `UNAUTHORIZED` 401, `CONTACT_NOT_FOUND` 404, `PROTOCOL_NOT_FOUND` 404, `PHONE_CONFLICT` 409, `TEMPLATE_NAME_CONFLICT` 409, `CONVERSATION_REDIRECTED` 409, `INTERNAL_ERROR` 500. Ao criar novo código, use SCREAMING_SNAKE_CASE e documente em `docs/routas.md`.
+
+## Contratos da API Robbu (vindos do `chatiat-connect`)
+
+Mantenha os nomes exatos do contrato externo: login em PascalCase (`Company`, `Username`, `Password`) → `{ access_token, token_type }`; message em camelCase (`text`, `templateName`, `templateParameters[{parameterName,parameterValue}]`, `destination{countryCode,phoneNumber}`, `contact{name,updateIfExists}`) → `{ status: 'sent' }`; redirect/finish em PascalCase (`PhoneNumber`, `Name`, `CPFCNPJ`, `Email`, `ConversationSummary`) + `hashPessoa` → 204. Campos extras desconhecidos são aceitos sem efeito. Detalhes e exemplos em `docs/routas.md`.

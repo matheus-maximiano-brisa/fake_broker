@@ -1,0 +1,29 @@
+services:
+  server:
+    build: ./server
+    container_name: fake-broker-server
+    env_file: .env
+    # Docker rootless: root no container = seu usuario no host, entao le/grava server/data
+    user: root
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./server/data:/app/data:z
+    restart: unless-stopped
+
+  web:
+    build: ./web
+    container_name: fake-broker-web
+    environment:
+      # Nome do container, nao o alias `server`: o fake_scm tambem usa `server` na opah-dev-net
+      BACKEND_URL: http://fake-broker-server:8080
+    ports:
+      - "4200:80"
+    depends_on:
+      - server
+    restart: unless-stopped
+
+networks:
+  default:
+    name: opah-dev-net
+    external: true

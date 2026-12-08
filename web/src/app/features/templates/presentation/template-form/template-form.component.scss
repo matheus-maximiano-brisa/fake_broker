@@ -1,0 +1,61 @@
+.template-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 640px;
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    label,
+    .template-form__label {
+      font-weight: 600;
+    }
+
+    textarea {
+      font: inherit;
+      padding: 8px 12px;
+      border: 1px solid #ced2db;
+      border-radius: 8px;
+      resize: vertical;
+
+      &.invalid {
+        border-color: #d0021b;
+      }
+    }
+  }
+
+  &__error {
+    color: #d0021b;
+    font-size: 12px;
+  }
+
+  &__hint {
+    color: #6b7280;
+    font-size: 13px;
+  }
+
+  &__params {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      padding: 2px 10px;
+      border-radius: 12px;
+      background: #e6edfa;
+      font-size: 13px;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+}

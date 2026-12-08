@@ -1,0 +1,20 @@
+<section class="template-list">
+  <header class="template-list__header">
+    <h2>Templates</h2>
+    <ion-button label="Novo template" iconType="plus" (ionOnClick)="create()"></ion-button>
+  </header>
+
+  <div class="template-list__search">
+    <ion-input
+      placeholder="Buscar por nome"
+      iconInput="search"
+      [clearButton]="true"
+      [(value)]="search"></ion-input>
+  </div>
+
+  @if (!loading() && filtered().length === 0) {
+    <ion-no-data label="Nenhum template encontrado"></ion-no-data>
+  } @else {
+    <ion-table [config]="tableConfig()"></ion-table>
+  }
+</section>

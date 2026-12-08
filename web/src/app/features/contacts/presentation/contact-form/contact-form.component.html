@@ -1,0 +1,38 @@
+<section class="contact-form">
+  <header>
+    <h2>{{ isEdit() ? 'Editar contato' : 'Novo contato' }}</h2>
+  </header>
+
+  <div class="contact-form__field">
+    <span class="contact-form__label">Nome</span>
+    <ion-input
+      placeholder="Nome"
+      [invalid]="nameInvalid()"
+      errorMsg="Informe o nome"
+      [(value)]="name"></ion-input>
+  </div>
+
+  <div class="contact-form__field">
+    <span class="contact-form__label">Telefone</span>
+    <ion-input
+      placeholder="(85) 99999-8888"
+      [invalid]="phoneInvalid()"
+      errorMsg="Informe um telefone valido"
+      [(value)]="phone"></ion-input>
+  </div>
+
+  <div class="contact-form__field">
+    <span class="contact-form__label">Documento</span>
+    <ion-input placeholder="Documento (opcional)" [(value)]="document"></ion-input>
+  </div>
+
+  <div class="contact-form__field">
+    <span class="contact-form__label">E-mail</span>
+    <ion-input placeholder="E-mail (opcional)" [(value)]="email"></ion-input>
+  </div>
+
+  <footer class="contact-form__actions">
+    <ion-button label="Cancelar" type="ghost" (ionOnClick)="cancel()"></ion-button>
+    <ion-button label="Salvar" [loading]="saving()" (ionOnClick)="save()"></ion-button>
+  </footer>
+</section>

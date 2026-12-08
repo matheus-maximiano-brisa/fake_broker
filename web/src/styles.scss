@@ -1,0 +1,19 @@
+/* You can add global styles to this file, and also import other style files */
+body {
+  margin: 0;
+  font-family: 'Source Sans Pro' !important;
+  background-color: var(--ion-neutral-2);
+}
+
+.ion-modal-backdrop {
+  background: rgba(0, 0, 0, 0.3); // Default original backdrop color
+}
+
+#app-notify-modal-id {
+  > header {
+    display: none;
+  }
+  .modal-body {
+    padding: 0;
+  }
+}

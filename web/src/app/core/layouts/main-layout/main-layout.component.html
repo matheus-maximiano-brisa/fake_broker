@@ -1,0 +1,13 @@
+<div class="layout-wrapper" [class.side-expanded]="isSidebarExpanded()">
+  <ion-sidebar
+    [items]="sidebarItems()"
+    [shrinkMode]="sidebarShrinkMode"
+    [closeOnSelect]="sidebarCloseOnSelect"
+    (ionOnSidebarToggle)="handleSidebarToggle($event)"></ion-sidebar>
+
+  <div class="content-wrapper">
+    <main class="main-content">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

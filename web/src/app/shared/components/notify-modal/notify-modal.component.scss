@@ -1,0 +1,32 @@
+.notify-modal {
+  .content {
+    padding: 16px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+
+    .icon {
+      margin-top: 19px;
+    }
+
+    .text {
+      font-family: 'Source Sans Pro';
+      font-weight: 400;
+      font-style: Regular;
+      font-size: 14px;
+      line-height: 20px;
+      color: var(--ion-neutral-7);
+      margin-bottom: 19px;
+    }
+  }
+
+  footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 16px;
+    border-top: 1px solid var(--ion-neutral-4);
+    padding: 16px;
+  }
+}

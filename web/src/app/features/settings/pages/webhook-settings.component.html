@@ -1,0 +1,22 @@
+<form class="webhook-settings" [formGroup]="form" (ngSubmit)="save()">
+  <h2>Webhook "Receber Mensagem"</h2>
+  <p class="hint">Deixe a URL vazia para desabilitar o envio.</p>
+
+  <label for="webhook-url">URL</label>
+  <input
+    id="webhook-url"
+    type="text"
+    formControlName="url"
+    placeholder="http://localhost:3000/robbu/inbound"
+    autocomplete="off" />
+  @if (form.controls.url.touched && form.controls.url.errors?.['url']) {
+    <span class="error">Informe uma URL http ou https valida.</span>
+  }
+
+  <label for="webhook-secret">Segredo (header Authorization)</label>
+  <input id="webhook-secret" type="text" formControlName="secret" autocomplete="off" />
+
+  <button type="submit" [disabled]="loading() || saving()">
+    {{ saving() ? 'Salvando...' : 'Salvar' }}
+  </button>
+</form>
