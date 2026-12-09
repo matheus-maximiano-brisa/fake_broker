@@ -1,9 +1,7 @@
 ## Purpose
 
 Controlar a conversa de cada contato: protocolos abertos sob demanda, encerramento, redirecionamento para atendimento humano e historico de mensagens.
-
 ## Requirements
-
 ### Requirement: Conversa 1:1 com estados
 Todo contato SHALL possuir exatamente uma conversa com status `ATIVA` ou `REDIRECIONADA`, inicialmente `ATIVA`.
 
@@ -60,8 +58,13 @@ O sistema SHALL encerrar um protocolo via `POST /admin/protocols/:id/close`, def
 - **THEN** responde `200` e encerra eventuais protocolos abertos
 
 ### Requirement: Historico de mensagens
-`GET /admin/contacts/:id/messages` SHALL retornar as mensagens da conversa em ordem cronologica com `direction`, `content`, `templateName`, `protocolId` e `createdAt`.
+`GET /admin/contacts/:id/messages` SHALL retornar as mensagens da conversa em ordem cronologica com `direction`, `content`, `templateName`, `protocolId`, `createdAt` e `media` (`{id, kind, mimeType, sizeBytes, durationMs}` ou `null` quando a mensagem nao tem midia).
 
 #### Scenario: Ordem cronologica
 - **WHEN** ha mensagens INBOUND e OUTBOUND
 - **THEN** sao retornadas ordenadas por `createdAt` crescente
+
+#### Scenario: Mensagem com midia
+- **WHEN** a conversa tem uma mensagem de audio
+- **THEN** ela vem com `content = "[arquivo]"` e `media.kind = AUDIO` com `durationMs`, e as mensagens de texto vem com `media = null`
+
