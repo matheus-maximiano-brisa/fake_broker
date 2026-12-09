@@ -50,3 +50,16 @@ CREATE TABLE IF NOT EXISTS settings (
 
 CREATE INDEX IF NOT EXISTS idx_protocols_conversation ON protocols (conversation_id, status);
 CREATE INDEX IF NOT EXISTS idx_messages_conversation ON messages (conversation_id, id);
+
+-- Midia vinculada a mensagem (change media-storage). Bytes ficam em MEDIA_DIR; aqui so metadados.
+CREATE TABLE IF NOT EXISTS media (
+  id TEXT PRIMARY KEY,
+  message_id INTEGER NOT NULL UNIQUE REFERENCES messages (id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind IN ('AUDIO', 'FILE')),
+  mime_type TEXT NOT NULL,
+  size_bytes INTEGER NOT NULL,
+  duration_ms INTEGER,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_media_message ON media (message_id);

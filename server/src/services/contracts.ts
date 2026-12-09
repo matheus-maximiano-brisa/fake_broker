@@ -23,6 +23,8 @@ export interface MessageRecord {
   content: string;
   templateName: string | null;
   createdAt: string;
+  /** midia vinculada (change media-storage); ausente/null em mensagens de texto */
+  media?: MediaRecord | null;
 }
 export interface TemplateRecord {
   id: number;
@@ -77,5 +79,39 @@ export type RenderTemplate = (text: string, params: TemplateParameter[]) => stri
 
 /** impl.: webhook-settings */
 export interface WebhookPort {
-  deliver(contactId: number, message: string): Promise<WebhookResult>;
+  /** `file`: URL assinada da midia (change media-storage); ausente = "" no payload */
+  deliver(contactId: number, message: string, file?: string): Promise<WebhookResult>;
+}
+
+export type MediaKind = 'AUDIO' | 'FILE';
+export interface MediaRecord {
+  /** opaco (hex de 32 chars), usado no caminho /v2/file/<id> */
+  id: string;
+  messageId: number;
+  kind: MediaKind;
+  mimeType: string;
+  sizeBytes: number;
+  /** somente audio */
+  durationMs: number | null;
+  createdAt: string;
+}
+export interface MediaInspection {
+  kind: MediaKind;
+  /** content-type real do arquivo (ex.: image/webp) */
+  mimeType: string;
+  /** extensao usada no nome do arquivo em MEDIA_DIR */
+  extension: string;
+  sizeBytes: number;
+  durationMs: number | null;
+}
+
+/** impl.: media-storage */
+export interface MediaPort {
+  /** valida sem gravar: 413 MEDIA_TOO_LARGE, 400 INVALID_AUDIO */
+  inspect(bytes: Buffer, kind: MediaKind): MediaInspection;
+  save(input: { messageId: number; bytes: Buffer; kind: MediaKind }): MediaRecord;
+  findById(id: string): MediaRecord | undefined;
+  findByMessageIds(ids: number[]): Map<number, MediaRecord>;
+  /** {FILE_PUBLIC_BASE_URL}/v2/file/<id>?exp=..&sig=.. */
+  signedUrl(id: string): string;
 }
