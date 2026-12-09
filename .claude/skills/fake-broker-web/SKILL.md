@@ -19,7 +19,7 @@ src/app/features/<feature>/
   presentation/<tela>/<tela>.component.{ts,html,scss}
 ```
 
-Exemplos: `features/templates` (lista + formulário), `features/contacts` (lista, formulário, detalhe com chat), `features/settings` (`pages/` em vez de `presentation/`).
+Exemplos: `features/templates` (lista + formulário), `features/contacts` (lista, formulário, detalhe com chat, gravação de áudio e anexos), `features/settings` (`pages/` em vez de `presentation/`).
 
 Registrar feature nova: adicionar uma entrada com `data: { title, icon, subtitle }` e `loadChildren` em `app.routes.ts` (arquivo congelado — alteração aditiva e avisar). O menu lateral é derivado dessas entradas.
 
@@ -31,6 +31,8 @@ Aliases de import (`tsconfig.json`): `@app/*`, `@core/*`, `@shared/*`, `@feature
 - Services retornam `Observable<T>` (sem `async/await`); modelos em `domain/` espelham o JSON do server (ver `docs/routas.md`).
 - Erros HTTP: o `errorInterceptor` (global) já exibe notificação Ion e propaga `ApiError(status, code, message, details)`. Nos `subscribe`, trate apenas o estado local (`error: () => this.loading.set(false)`); **não** duplique a notificação de erro.
 - Sucesso: avise com `IonNotificationService.success(titulo, mensagem)`.
+- Corpo binário: passe o `Blob`/`File` direto ao `api.post` (ex.: `contactService.sendMedia`, `kind` na query).
+- Erro esperado que não deve notificar (ex.: checar se um arquivo existe): use um `HttpClient` criado sobre `HttpBackend`, que ignora os interceptors, dentro do service da feature (ver `contactService.mediaExists`). Não use `fetch` direto nem altere o `errorInterceptor`.
 
 ## Componentes (padrão obrigatório)
 
@@ -53,6 +55,13 @@ Importe componentes standalone individualmente em `imports` (`IonButtonComponent
 - Remoção: sempre com `confirm` (`type: 'negative'`).
 - Feedback: `IonNotificationService`; modais: `IonModalService` (ver `shared/components/notify-modal`).
 - Ícones e componentes disponíveis: consulte a doc do Ion antes de inventar nomes.
+
+## Mídia e áudio (`features/contacts`)
+
+- `data/audio-capture.ts`: `getUserMedia` + `MediaRecorder` (timeslice 1 s); prefere `audio/ogg;codecs=opus` (Firefox), senão `audio/webm;codecs=opus` (Chrome), senão não suportado (Safari). Mapeia `NotAllowedError`/`NotFoundError`/`NotReadableError` para permissão negada/sem microfone/ocupado; `stop()`/`cancel()` sempre chamam `track.stop()` (inclusive se cancelado durante o pedido de permissão).
+- `data/webm-to-ogg.ts`: remux WebM → Ogg Opus sem recodificar (EBML mínimo, amostras pelo TOC, `granule = pre-skip + amostras`, CRC32 Ogg). O server só aceita Ogg Opus em `kind=AUDIO` e mede a duração como o `ms-agent`; qualquer mudança aqui deve manter a duração do server igual à gravada (±100 ms).
+- `presentation/audio-recorder`: máquina de estados `IDLE → REQUESTING → RECORDING → PREVIEW → SENDING` com signals; mínimo de 1 s, teto de 5 min/5 MB (sem limite de 60 s, que é regra do `ms-agent`); o pai faz o POST e chama `markSent()`/`markSendFailed()` (falha mantém a pré-escuta). Botões só com ícone são `<button>` nativos com `aria-label` (o `ion-button` não aceita `aria-label` nem foco programático); estado anunciado em `aria-live`.
+- `contact-detail`: anexo (`kind=FILE`, recusa > 5 MB no cliente), bolhas de áudio (player `/admin/media/<id>`, `preload="none"`, `error` → "Audio indisponivel") e de arquivo (HEAD único por tela → "Arquivo indisponivel"), "Reenviar entrega" em INBOUND com mídia. Microfone, anexo e reentrega ficam desabilitados com a conversa `REDIRECIONADA`.
 
 ## Utilitários e shared
 

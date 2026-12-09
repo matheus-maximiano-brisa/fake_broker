@@ -15,11 +15,13 @@ http/<superficie>/*.routes.ts  →  services/*.service.ts  →  repositories/*.r
 ```
 
 - `src/app.ts` monta `/admin` (adminRouter) e `/` (robbuRouter), depois o `errorHandler`. **Congelado.**
-- `http/admin/index.ts` e `http/robbu/index.ts` apenas registram os routers (`contacts|templates|conversations|settings` e `login|message|redirect|finish`). **Congelados.** Rota nova de um módulo existente vai no `*.routes.ts` dele; módulo novo exige alterar o index (aditivo, avisar o usuário).
+- `http/admin/index.ts` e `http/robbu/index.ts` apenas registram os routers (`contacts|templates|conversations|settings|media` e `login|message|redirect|finish|files`). **Congelados.** Rota nova de um módulo existente vai no `*.routes.ts` dele; módulo novo exige alterar o index (aditivo, avisar o usuário).
 - Rotas: finas. Apenas `validate(...)`, chamada de service e `res.status().json()`. Sem SQL, sem regra de negócio.
 - Services: regra de negócio, transações (`db.transaction`), lançam `AppError`. Exportados como singleton (`export const xService = new XService()` ou objeto literal).
 - Repositories: SQL puro com `db.prepare(...)`, **sempre parametrizado** (`?`), mapeiam linha → record (`toRecord`), sem regra de negócio. LIKE com escape (`ESCAPE '\\'`). Datas ISO em UTC pelo default do DDL.
 - Tipos compartilhados entre módulos (`*Record`, portas `*Port`) ficam em `services/contracts.ts` — **só adições**. Services que atendem a outro módulo implementam a porta (`class ContactService implements ContactsPort`).
+- Rotas que servem arquivo usam `http/send-media-file.ts` (`res.sendFile` com `root` = pasta da mídia, Range/HEAD/ETag, `ENOENT` → `404 MEDIA_NOT_FOUND`); não use caminho absoluto com `dotfiles: 'deny'`, que quebra se `MEDIA_DIR` tiver pasta com ponto (o repo fica em `.internal/`).
+- Corpo binário: `app.ts` só tem `express.json()`; use `express.raw` **na própria rota** (ver `http/admin/media.routes.ts`, limite 5 MB, `entity.too.large` → `413 MEDIA_TOO_LARGE`).
 - Rotas Robbu permitem injeção de dependências (`createMessageRouter(deps?)`) com defaults lazy (`loadDefault...`); mantenha esse padrão nas rotas Robbu.
 
 ## Padrão de uma rota nova (admin)
@@ -61,11 +63,14 @@ Convenções de resposta: criar → `201` com o recurso (contatos devolvem o det
 - `db` (`db/connection.ts`) é um singleton `better-sqlite3` síncrono; `initDatabase()` roda `schema.sql` (idempotente) e semeia `settings` com `INSERT OR IGNORE`.
 - Alterar tabela/índice = change própria; DDL deve continuar idempotente (`IF NOT EXISTS`). `npm run build` copia o `schema.sql` para `dist` (`scripts/copy-assets.js`).
 - Operações que alteram mais de uma tabela devem usar `db.transaction`.
+- Mídia: metadados na tabela `media` (`media.repository.ts`), bytes em `MEDIA_DIR` via `media.service.ts` (implementa `MediaPort`); validação/duração de Ogg Opus e detecção de tipo por magic number em `shared/ogg-opus.ts`; URL assinada em `shared/signed-url.ts`.
 - Configurações dinâmicas ficam em `settings` via `settingsRepository.get/set`; variáveis de ambiente só semeiam.
 
 ## Ambiente
 
 `config/env.ts` valida o `process.env` com Zod no boot e exporta `env`. Nova variável: adicionar ao schema (com default sensato) e ao `.env.example`.
+
+Mídia: `MEDIA_DIR` (padrão `/tmp/audio`, efêmero), `FILE_PUBLIC_BASE_URL` (padrão `http://fake-broker-server:8080`, http/https, sem barra final — é o host que o `ms-agent` baixa na `opah-dev-net`), `FILE_URL_SECRET` (padrão fixo de dev, não vazio) e `FILE_URL_TTL_SECONDS` (padrão 86400).
 
 ## Estilo (TypeScript)
 
