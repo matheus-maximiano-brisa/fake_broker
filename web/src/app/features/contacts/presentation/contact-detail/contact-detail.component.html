@@ -73,7 +73,63 @@
                 }
                 &middot; {{ formatDateTime(message.createdAt) }}
               </span>
-              <span class="chat__text">{{ message.content }}</span>
+              @if (message.media; as media) {
+                @if (media.kind === 'AUDIO') {
+                  <div class="media media--audio">
+                    <span class="media__label">
+                      <ion-icon type="microphone" [size]="16" />
+                      Audio &middot; {{ formatDuration(media.durationMs) }}
+                    </span>
+                    @if (unavailableMedia().has(media.id)) {
+                      <span class="media__unavailable">Audio indisponivel</span>
+                    } @else {
+                      <audio
+                        class="media__player"
+                        controls
+                        preload="none"
+                        [src]="mediaUrl(media.id)"
+                        [attr.aria-label]="'Audio de ' + formatDuration(media.durationMs)"
+                        (error)="markMediaUnavailable(media.id)"></audio>
+                    }
+                  </div>
+                } @else {
+                  <div class="media media--file">
+                    <span class="media__label">
+                      <ion-icon type="clip" [size]="16" />
+                      Arquivo &middot; {{ media.mimeType }} &middot;
+                      {{ formatBytes(media.sizeBytes) }}
+                    </span>
+                    @if (unavailableMedia().has(media.id)) {
+                      <span class="media__unavailable">Arquivo indisponivel</span>
+                    } @else {
+                      <a
+                        class="media__link"
+                        target="_blank"
+                        rel="noopener"
+                        [href]="mediaUrl(media.id)">
+                        Abrir arquivo<span class="sr-only"> (abre em nova aba)</span>
+                      </a>
+                    }
+                  </div>
+                }
+                @if (message.direction === 'INBOUND') {
+                  <div class="media__actions">
+                    <ion-button
+                      label="Reenviar entrega"
+                      type="ghost"
+                      size="sm"
+                      iconType="refresh"
+                      [disabled]="
+                        redirected() ||
+                        (redeliveringId() !== undefined && redeliveringId() !== message.id)
+                      "
+                      [loading]="redeliveringId() === message.id"
+                      (ionOnClick)="redeliver(message)"></ion-button>
+                  </div>
+                }
+              } @else {
+                <span class="chat__text">{{ message.content }}</span>
+              }
             </li>
           } @empty {
             <li class="chat__empty">Nenhuma mensagem.</li>
@@ -95,17 +151,41 @@
             [value]="reply()"
             (input)="onReplyInput($event)"></textarea>
           <div class="reply__actions">
+            <input
+              #fileInput
+              type="file"
+              class="sr-only"
+              tabindex="-1"
+              aria-hidden="true"
+              (change)="onFileSelected($event)" />
+            <button
+              type="button"
+              class="reply__icon-button"
+              aria-label="Anexar arquivo (ate 5 MB)"
+              title="Anexar arquivo (ate 5 MB)"
+              [disabled]="redirected() || sendingFile()"
+              (click)="openFilePicker()">
+              <ion-icon type="clip" [size]="20" />
+            </button>
+            <app-audio-recorder [disabled]="redirected()" (send)="sendAudio($event)" />
             <ion-button
               label="Enviar"
               [disabled]="!canSend() || redirected()"
               [loading]="sending()"
               (ionOnClick)="send()"></ion-button>
           </div>
+          @if (sendingFile()) {
+            <p class="reply__result" role="status">Enviando arquivo...</p>
+          }
 
           @if (webhookResult(); as result) {
             @if (result.delivered) {
               <p class="reply__result reply__result--ok" role="status">
                 Webhook entregue com sucesso.
+              </p>
+            } @else if (result.skipped === 'REDIRECIONADA') {
+              <p class="reply__result" role="status">
+                Webhook nao enviado: conversa redirecionada para atendimento humano.
               </p>
             } @else if (webhookFailed()) {
               <p class="reply__result reply__result--error" role="alert">
