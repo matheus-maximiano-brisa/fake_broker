@@ -1,0 +1,73 @@
+<p class="audio-recorder__sr-only" aria-live="polite">{{ statusText() }}</p>
+
+@if (state() === 'RECORDING') {
+  <div class="audio-recorder__bar" role="group" aria-label="Gravacao de audio">
+    <button
+      type="button"
+      class="audio-recorder__icon-button"
+      aria-label="Cancelar gravacao"
+      title="Cancelar gravacao"
+      [disabled]="processing()"
+      (click)="cancelRecording()">
+      <ion-icon type="trash" [size]="20" />
+    </button>
+    <span class="audio-recorder__dot" aria-hidden="true"></span>
+    <span class="audio-recorder__timer">{{ elapsedLabel() }}</span>
+    <button
+      #stopButton
+      type="button"
+      class="audio-recorder__icon-button audio-recorder__icon-button--primary"
+      aria-label="Parar gravacao"
+      title="Parar gravacao"
+      [disabled]="processing()"
+      (click)="stopRecording()">
+      <ion-icon type="stop" color="#ffffff" [size]="20" />
+    </button>
+  </div>
+} @else if (isPreview()) {
+  <div class="audio-recorder__bar" role="group" aria-label="Pre-escuta do audio gravado">
+    <button
+      type="button"
+      class="audio-recorder__icon-button"
+      aria-label="Descartar audio"
+      title="Descartar audio"
+      [disabled]="state() === 'SENDING'"
+      (click)="discard()">
+      <ion-icon type="trash" [size]="20" />
+    </button>
+    @if (previewUrl(); as url) {
+      <audio class="audio-recorder__player" controls [src]="url" aria-label="Pre-escuta"></audio>
+    }
+    <span class="audio-recorder__timer">{{ elapsedLabel() }}</span>
+    <button
+      #sendButton
+      type="button"
+      class="audio-recorder__icon-button audio-recorder__icon-button--primary"
+      aria-label="Enviar audio"
+      title="Enviar audio"
+      [disabled]="state() === 'SENDING' || disabled()"
+      (click)="submit()">
+      <ion-icon type="send" color="#ffffff" [size]="20" />
+    </button>
+  </div>
+} @else {
+  <button
+    #micButton
+    type="button"
+    class="audio-recorder__icon-button"
+    [attr.aria-label]="supported ? 'Gravar audio' : unsupportedMessage"
+    [title]="supported ? 'Gravar audio' : unsupportedMessage"
+    [disabled]="disabled() || state() === 'REQUESTING'"
+    (click)="startRecording()">
+    <ion-icon type="microphone" [size]="20" />
+  </button>
+}
+
+@if (errorMessage(); as message) {
+  <p class="audio-recorder__message audio-recorder__message--error" role="alert">{{ message }}</p>
+}
+@if (warningMessage(); as message) {
+  <p class="audio-recorder__message audio-recorder__message--warning" role="status">
+    {{ message }}
+  </p>
+}

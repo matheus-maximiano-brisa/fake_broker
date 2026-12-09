@@ -11,6 +11,9 @@ server {
     proxy_pass $backend;
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
+    # Upload de midia (audio/anexo) ate 5 MB; o padrao do nginx (1 MB) barrava audios > ~60 s.
+    # Folga acima de 5 MB para o server responder o proprio 413 MEDIA_TOO_LARGE (JSON).
+    client_max_body_size 6m;
   }
 
   location / {

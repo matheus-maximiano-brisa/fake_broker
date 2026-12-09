@@ -12,7 +12,7 @@ function describeError(error: unknown): string {
 }
 
 export const webhookService: WebhookPort = {
-  async deliver(contactId: number, message: string): Promise<WebhookResult> {
+  async deliver(contactId: number, message: string, file?: string): Promise<WebhookResult> {
     try {
       const context = webhookContextRepository.findByContactId(contactId);
       if (context?.status === 'REDIRECIONADA') {
@@ -40,7 +40,8 @@ export const webhookService: WebhookPort = {
             channel: { phone: contact.phone, email: contact.email ?? '' },
           },
           message,
-          file: '',
+          // URL assinada quando a mensagem tem midia; texto segue com "".
+          file: file ?? '',
         }),
       });
 
