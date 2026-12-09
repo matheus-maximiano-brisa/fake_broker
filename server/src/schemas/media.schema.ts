@@ -16,3 +16,20 @@ export const signedFileQuerySchema = z.object({
 
 export type MediaIdParams = z.infer<typeof mediaIdParamsSchema>;
 export type SignedFileQuery = z.infer<typeof signedFileQuerySchema>;
+
+/** Tipo da midia enviada como contato: AUDIO exige Ogg Opus valido; FILE aceita qualquer conteudo. */
+export const mediaKindSchema = z.enum(['AUDIO', 'FILE']);
+
+export const sendMediaQuerySchema = z.object({ kind: mediaKindSchema });
+
+export const mediaContactIdParamsSchema = z.object({
+  id: z.coerce.number().int().positive(),
+});
+
+export const mediaMessageIdParamsSchema = z.object({
+  id: z.coerce.number().int().positive(),
+});
+
+export type SendMediaQuery = z.infer<typeof sendMediaQuerySchema>;
+export type MediaContactIdParams = z.infer<typeof mediaContactIdParamsSchema>;
+export type MediaMessageIdParams = z.infer<typeof mediaMessageIdParamsSchema>;
